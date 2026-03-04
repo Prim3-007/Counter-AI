@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="ATS Intelligence & Scoring Agent — Reverse-engineer ATS hiring stacks and score your resume against job postings.">
+  <title>Shield & Score — ATS Intelligence Agent</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+</head>
+
+<body>
+
+  <!-- ═══ Navbar ═══════════════════════════════════════════════════════════ -->
+  <nav class="navbar">
+    <a class="navbar-brand" href="/">
+      <div class="navbar-logo">S&S</div>
+      <div>
+        <div class="navbar-title">Shield & Score</div>
+        <div class="navbar-subtitle">ATS Intelligence Agent</div>
+      </div>
+    </a>
+    <div class="navbar-status">
+      <span class="status-dot"></span>
+      <span id="apiStatus">Checking API…</span>
+    </div>
+  </nav>
+
+  <!-- ═══ Main content ═════════════════════════════════════════════════════ -->
+  <main class="main-container">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        AI-Powered Resume Analysis
+      </div>
+      <h1>Reverse-Engineer<br>Any ATS Stack</h1>
+      <p>Upload your resume and paste a job URL. Our agent fingerprints the company's ATS, extracts requirements, and
+        calculates your exact interview probability.</p>
+    </section>
+
+    <!-- ═══ Input Panel ══════════════════════════════════════════════════── -->
+    <section class="input-panel" id="inputPanel">
+      <div class="input-grid">
+
+        <!-- Resume Upload -->
+        <div class="upload-section">
+          <div class="section-label">
+            <span class="icon">📄</span>
+            Resume PDF
+          </div>
+          <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="Upload resume PDF">
+            <div class="upload-icon">⬆️</div>
+            <div class="upload-text">Drop your resume here</div>
+            <div class="upload-hint">or click to browse · PDF only</div>
+            <div class="upload-filename" id="filename">
+              <span>📎</span>
+              <span id="filenameText"></span>
+            </div>
+          </div>
+          <input type="file" id="resumeInput" accept=".pdf" />
+        </div>
+
+        <!-- Job URL -->
+        <div class="url-section">
+          <div class="section-label">
+            <span class="icon">🔗</span>
+            Job Posting URL
+          </div>
+          <div class="url-input-wrapper">
+            <input type="url" class="url-input" id="jobUrl" placeholder="https://careers.company.com/job/12345"
+              aria-label="Job posting URL" />
+            <div class="url-hint">
+              Paste the full URL from any job board — Workday, Greenhouse, Lever, LinkedIn, or company career pages.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- JD Paste Fallback -->
+      <div class="jd-paste-section" id="jdPasteSection">
+        <div class="jd-paste-toggle" id="jdPasteToggle">
+          <span>📝</span>
+          <span>Can't scrape the page? <strong>Paste the job description manually</strong></span>
+          <span class="toggle-arrow" id="toggleArrow">▼</span>
+        </div>
+        <div class="jd-paste-body" id="jdPasteBody">
+          <textarea class="jd-textarea" id="jdTextarea"
+            placeholder="Paste the full job description text here…&#10;&#10;This is useful for SPA-based career pages (Meta, Google, Apple) that can't be scraped automatically."
+            rows="8" aria-label="Job description text"></textarea>
+          <div class="url-hint" style="margin-top: 8px;">
+            💡 Copy the entire job description from the career page and paste it above. The URL is still needed for ATS
+            detection.
+          </div>
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn" disabled>
+        🔍 Analyze Resume Against Job Posting
+      </button>
+    </section>
+
+    <!-- ═══ Results Section ══════════════════════════════════════════════── -->
+    <section class="results-section" id="resultsSection">
+
+      <!-- Results toolbar -->
+      <div class="results-toolbar">
+        <button class="toolbar-btn" id="exportJsonBtn" title="Export as JSON">
+          💾 Export JSON
+        </button>
+        <button class="toolbar-btn" id="newAnalysisBtn" title="Run new analysis">
+          🔄 New Analysis
+        </button>
+        <button class="toolbar-btn" id="toggleHistoryBtn" title="View history">
+          📋 History
+        </button>
+      </div>
+
+      <!-- Job Info -->
+      <div class="section-title">
+        <span>📋</span> Job Overview
+        <span class="title-line"></span>
+      </div>
+      <div class="job-info-card" id="jobInfoCard">
+        <div class="job-info-grid" id="jobInfoGrid"></div>
+      </div>
+
+      <!-- Environment Detected -->
+      <div class="section-title">
+        <span>🔬</span> Environment Detected
+        <span class="title-line"></span>
+      </div>
+      <div class="env-card" id="envCard">
+        <div class="env-grid" id="envGrid"></div>
+      </div>
+
+      <!-- Score Overview -->
+      <div class="section-title">
+        <span>📊</span> Score Analysis
+        <span class="title-line"></span>
+      </div>
+      <div class="score-overview">
+        <!-- Probability Ring -->
+        <div class="probability-card" id="probabilityCard">
+          <div class="score-ring">
+            <svg viewBox="0 0 160 160">
+              <defs>
+                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="50%" stop-color="#8b5cf6" />
+                  <stop offset="100%" stop-color="#06b6d4" />
+                </linearGradient>
+              </defs>
+              <circle class="bg-ring" cx="80" cy="80" r="70" />
+              <circle class="progress-ring" id="progressRing" cx="80" cy="80" r="70" />
+            </svg>
+            <div class="score-text">
+              <div class="score-number" id="overallScore">0</div>
+              <div class="score-label">Overall</div>
+            </div>
+          </div>
+          <div class="probability-text" id="probabilityText"></div>
+        </div>
+
+        <!-- Three Score Cards -->
+        <div class="scores-breakdown" id="scoresBreakdown"></div>
+      </div>
+
+      <!-- Gap Analysis -->
+      <div class="section-title">
+        <span>🎯</span> Gap Analysis & Recommendations
+        <span class="title-line"></span>
+      </div>
+      <div class="gap-cards" id="gapCards"></div>
+
+      <!-- Opt-Out Card -->
+      <div class="section-title">
+        <span>🤖</span> AI Opt-Out Recommendation
+        <span class="title-line"></span>
+      </div>
+      <div class="optout-card" id="optoutCard"></div>
+
+      <!-- ATS Formatting Tips -->
+      <div class="section-title">
+        <span>📝</span> Resume Formatting Tips (ATS-Specific)
+        <span class="title-line"></span>
+      </div>
+      <div class="tips-card" id="tipsCard"></div>
+
+      <!-- Keyword Density -->
+      <div class="section-title">
+        <span>📊</span> Keyword Density Analysis
+        <span class="title-line"></span>
+      </div>
+      <div class="density-card" id="densityCard"></div>
+
+      <!-- Skills Breakdown -->
+      <div class="section-title">
+        <span>🎯</span> Skills Breakdown
+        <span class="title-line"></span>
+      </div>
+      <div class="skills-card" id="skillsCard"></div>
+
+      <!-- Quick Fixes -->
+      <div class="section-title">
+        <span>⚡</span> Quick Fix Suggestions
+        <span class="title-line"></span>
+      </div>
+      <div class="quickfix-card" id="quickfixCard"></div>
+
+    </section>
+
+  </main>
+
+  <!-- ═══ Loading Overlay ══════════════════════════════════════════════════ -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-steps">
+      <div class="loading-step" id="step1">
+        <span class="step-icon">○</span>
+        <span>Step 1: Fingerprinting ATS environment…</span>
+      </div>
+      <div class="loading-step" id="step2">
+        <span class="step-icon">○</span>
+        <span>Step 2: Extracting job requirements…</span>
+      </div>
+      <div class="loading-step" id="step3">
+        <span class="step-icon">○</span>
+        <span>Step 3: Scoring resume (keyword + semantic + trajectory)…</span>
+      </div>
+      <div class="loading-step" id="step4">
+        <span class="step-icon">○</span>
+        <span>Step 4: Generating interview probability report…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Error Toast ══════════════════════════════════════════════════════ -->
+  <div class="error-toast" id="errorToast"></div>
+
+  <!-- ═══ History Sidebar ═══════════════════════════════════════════════ -->
+  <div class="history-sidebar" id="historySidebar">
+    <div class="history-header">
+      <h3>📋 Analysis History</h3>
+      <button class="history-close" id="historyClose">✕</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">No previous analyses yet.</div>
+    </div>
+    <button class="toolbar-btn history-clear" id="historyClear" style="margin: 12px 16px; width: calc(100% - 32px);">
+      🗑️ Clear History
+    </button>
+  </div>
+  <div class="history-overlay" id="historyOverlay"></div>
+
+  <!-- ═══ Footer ═══════════════════════════════════════════════════════════ -->
+  <footer class="footer">
+    Shield & Score — ATS Intelligence Agent · 100% Free · Powered by HuggingFace
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
